@@ -1,0 +1,6 @@
+Flask==2.3.2
+Flask-SQLAlchemy==3.0.0
+Flask-SocketIO>=5.3,<6
+requests>=2.31,<3
+SQLAlchemy==1.4.49
+Werkzeug>=2.3.3,<3

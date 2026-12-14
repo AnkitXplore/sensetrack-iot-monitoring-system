@@ -1,0 +1,25 @@
+# Python bytecode and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases and logs
+project/instance/*.db
+project/instance/*.sqlite
+project/instance/*.sqlite3
+*.log
+
+# Operating-system and temporary files
+.DS_Store
+__MACOSX/
+*.tmp
+*.temp
+*.bak
+project/instance/.Rapp.history

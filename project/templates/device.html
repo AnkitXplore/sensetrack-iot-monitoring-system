@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Device configuration | SenseTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+    <script src="{{ url_for('static', filename='js/device.js') }}" defer></script>
+  </head>
+  <body>
+    <nav class="topbar">
+      <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">S</span><span>SenseTrack<small>DEVICE MONITORING</small></span></a>
+      <div class="topbar-right"><a href="{{ url_for('dashboard') }}">Dashboard</a><a href="{{ url_for('settings') }}">Settings</a><a class="nav-logout" href="{{ url_for('logout') }}">Sign out</a></div>
+    </nav>
+    <main class="page-shell">
+      <p class="eyebrow"><a class="back-link" href="{{ url_for('dashboard') }}">← Dashboard</a> / DEVICE CONFIGURATION</p>
+      <header class="page-heading device-heading">
+        <div><h1>{{ device.device_name }}</h1><p class="subheading">{{ device.device_type|replace('-', ' ')|title }} · Device ID {{ device.id }}</p></div>
+        <a class="secondary-button" href="{{ url_for('export_readings', device_id=device.id) }}">Export CSV</a>
+      </header>
+      <section class="panel configuration-panel">
+        <div class="section-heading compact"><div><p class="eyebrow">ALARM SETTINGS</p><h2>Sensor thresholds</h2></div></div>
+        <p class="panel-hint">An alert is recorded when an incoming reading is equal to or above its limit. Leave a field blank to disable that threshold.</p>
+        <form id="threshold-form" class="threshold-grid">
+          <input type="hidden" name="device_id" value="{{ device.id }}" />
+          <label>Temperature limit <span>°C</span><input type="number" name="temperature_limit" min="-50" max="100" step="0.1" value="{{ device.temperature if device.temperature is not none else '' }}" /></label>
+          <label>Humidity limit <span>%</span><input type="number" name="humidity_limit" min="0" max="100" step="0.1" value="{{ device.humidity_level if device.humidity_level is not none else '' }}" /></label>
+          <label>Light limit <span>%</span><input type="number" name="light_limit" min="0" max="100" step="0.1" value="{{ device.light_level if device.light_level is not none else '' }}" /></label>
+          <label>Smoke / CO limit <span>relative level</span><input type="number" name="smoke_limit" min="0" max="10000" step="0.1" value="{{ device.smoke_level if device.smoke_level is not none else '' }}" /></label>
+          <div class="form-actions"><button type="submit" class="primary-button">Save thresholds</button><span id="form-message" role="status"></span></div>
+        </form>
+      </section>
+      <section class="panel history-panel">
+        <div class="section-heading compact"><div><p class="eyebrow">RECORDED DATA</p><h2>Reading history</h2></div><span class="count-badge">Latest 100 readings</span></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Time (UTC)</th><th>Source</th><th>Temperature</th><th>Humidity</th><th>Light</th><th>Smoke / CO (relative)</th></tr></thead><tbody id="history-body"><tr><td colspan="6">Loading history…</td></tr></tbody></table>
+        </div>
+        <p class="data-note">This history contains only sensor readings received and stored by SenseTrack. No sample values are generated here.</p>
+      </section>
+    </main>
+    <footer class="site-footer">SenseTrack <span>·</span> Maintained by Ankit Tiwari</footer>
+  </body>
+</html>

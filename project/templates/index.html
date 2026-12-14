@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="SenseTrack gives you a clear view of your IoT devices and sensor telemetry." />
+    <title>SenseTrack | Real-Time IoT Device Monitoring System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+  </head>
+  <body>
+    <nav class="home-nav">
+      <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">S</span><span>SenseTrack<small>DEVICE MONITORING</small></span></a>
+      <div>
+        {% if 'username' in session %}
+          <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+          <a class="nav-link" href="{{ url_for('logout') }}">Sign out</a>
+        {% else %}
+          <a class="nav-link" href="{{ url_for('login') }}">Sign in</a>
+          <a class="nav-button" href="{{ url_for('signup') }}">Create account</a>
+        {% endif %}
+      </div>
+    </nav>
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> CONNECTED SYSTEMS. CLEARER DECISIONS.</p>
+          <h1>Know what your devices are <em>telling you.</em></h1>
+          <p class="hero-description">Monitor temperature, humidity, light and smoke readings in real time. Keep device status, thresholds and recent alerts in one focused workspace.</p>
+          <div class="hero-actions">
+            {% if 'username' in session %}
+              <a class="primary-link" href="{{ url_for('dashboard') }}">Open dashboard <span>→</span></a>
+            {% else %}
+              <a class="primary-link" href="{{ url_for('signup') }}">Get started <span>→</span></a>
+              <a class="secondary-link" href="{{ url_for('login') }}">Sign in</a>
+            {% endif %}
+          </div>
+          <p class="hero-note">Designed for local Flask + SQLite development and ESP32 telemetry.</p>
+        </div>
+        <div class="preview-card" aria-label="Illustration of the SenseTrack monitoring dashboard">
+          <div class="preview-header"><span class="preview-dot"></span><span>SYSTEM OVERVIEW</span><span class="preview-live">● LIVE</span></div>
+          <div class="preview-device"><span class="device-icon">⌘</span><div><strong>Workshop sensor</strong><small>Waiting for device data</small></div><b>OFFLINE</b></div>
+          <div class="preview-metrics"><div><small>TEMPERATURE</small><strong>— <i>°C</i></strong></div><div><small>HUMIDITY</small><strong>— <i>%</i></strong></div></div>
+          <div class="preview-chart"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="preview-caption">Live sensor readings will appear once a device connects.</div>
+        </div>
+      </section>
+      <section class="features">
+        <article><span class="feature-number">01</span><h2>Live visibility</h2><p>Receive device telemetry over HTTP and share updates with the dashboard through Socket.IO.</p></article>
+        <article><span class="feature-number">02</span><h2>Useful history</h2><p>Store readings in local SQLite, review device history and export records as CSV.</p></article>
+        <article><span class="feature-number">03</span><h2>Practical alerts</h2><p>Set per-device limits and see notifications when new readings reach a threshold.</p></article>
+      </section>
+    </main>
+    <footer>SenseTrack · Real-Time IoT Device Monitoring System <span>·</span> Maintainer: Ankit Tiwari</footer>
+  </body>
+</html>

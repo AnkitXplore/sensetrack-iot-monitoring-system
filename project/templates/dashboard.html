@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="SenseTrack real-time IoT device monitoring dashboard" />
+    <title>Dashboard | SenseTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js" defer></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+  </head>
+  <body>
+    <nav class="topbar">
+      <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">S</span><span>SenseTrack<small>DEVICE MONITORING</small></span></a>
+      <div class="topbar-right">
+        <span class="connection-indicator" id="connection-status"><i></i> Connecting</span>
+        <span class="nav-user">{{ user.username }}</span>
+        <a href="{{ url_for('settings') }}">Settings</a>
+        <a class="nav-logout" href="{{ url_for('logout') }}">Sign out</a>
+      </div>
+    </nav>
+
+    <main class="page-shell">
+      <header class="page-heading">
+        <div>
+          <p class="eyebrow">OPERATIONS OVERVIEW</p>
+          <h1>Good to see you, {{ user.username }}</h1>
+          <p class="subheading">Real-Time IoT Device Monitoring System</p>
+        </div>
+        <div class="heading-meta">
+          <span class="live-pill"><i></i> LIVE MONITORING</span>
+          <span id="current-time"></span>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="flash-messages" role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="toolbar panel">
+        <div>
+          <label for="active-device">Monitoring device</label>
+          <select id="active-device" {% if not devices %}disabled{% endif %}>
+            {% for device in devices %}
+              <option value="{{ device.id }}">{{ device.device_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="toolbar-status">
+          <span class="status-dot offline" id="device-status-dot"></span>
+          <span id="device-status-text">{% if devices %}Waiting for telemetry{% else %}No devices registered{% endif %}</span>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <div><p class="eyebrow">LIVE TELEMETRY</p><h2>Sensor readings</h2></div>
+          <span class="updated-label">Last update <strong id="last-updated">—</strong></span>
+        </div>
+        <div class="metrics-grid">
+          <article class="metric-card"><div class="metric-top"><span class="metric-icon temperature-icon">°</span><span class="metric-label">TEMPERATURE</span></div><p class="metric-value" id="temperature-value">—<small> °C</small></p><p class="metric-note">Ambient temperature</p></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-icon humidity-icon">%</span><span class="metric-label">HUMIDITY</span></div><p class="metric-value" id="humidity-value">—<small> %</small></p><p class="metric-note">Relative humidity</p></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-icon light-icon">☼</span><span class="metric-label">LIGHT LEVEL</span></div><p class="metric-value" id="light-value">—<small> %</small></p><p class="metric-note">Ambient light intensity</p></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-icon smoke-icon">⌁</span><span class="metric-label">SMOKE / CO LEVEL</span></div><p class="metric-value" id="smoke-value">—<small> relative</small></p><p class="metric-note">Sensor-reported relative level, not calibrated ppm</p></article>
+        </div>
+        <p class="data-note" id="data-message">Sensor values appear after the selected device sends telemetry. No readings are simulated by the dashboard.</p>
+      </section>
+
+      <section class="content-grid">
+        <div class="panel devices-panel">
+          <div class="section-heading compact">
+            <div><p class="eyebrow">FLEET</p><h2>Device management</h2></div>
+            <span class="count-badge">{{ devices|length }} device{% if devices|length != 1 %}s{% endif %}</span>
+          </div>
+          <form id="add-device-form" class="inline-form">
+            <label class="sr-only" for="device-name">Device name</label>
+            <input id="device-name" name="device_name" type="text" maxlength="80" placeholder="New device name" required />
+            <label class="sr-only" for="device-type">Device type</label>
+            <select id="device-type" name="device_type"><option value="sensor">Sensor</option><option value="controller">Controller</option><option value="sensor-controller">Sensor + controller</option></select>
+            <button type="submit" class="primary-button">Add device</button>
+          </form>
+          <div class="device-list" id="device-list">
+            {% for device in devices %}
+              {% set details = device_payload(device) %}
+              <article class="device-row" data-device-id="{{ device.id }}">
+                <span class="device-symbol">⌘</span>
+                <div class="device-info"><strong>{{ device.device_name }}</strong><span>{{ device.device_type|replace('-', ' ')|title }} · ID {{ device.id }}</span></div>
+                <span class="device-state {% if details.online %}online{% else %}offline{% endif %}"><i></i>{% if details.online %}Online{% else %}Offline{% endif %}</span>
+                <a class="text-link" href="{{ url_for('device_configuration', device_id=device.id) }}">Configure <span aria-hidden="true">→</span></a>
+                <button class="remove-button" type="button" data-remove-device="{{ device.id }}" aria-label="Remove {{ device.device_name }}">×</button>
+              </article>
+            {% else %}
+              <div class="empty-state" id="empty-devices"><span>⌘</span><strong>No devices yet</strong><p>Add a device above, then configure its thresholds and connect a sensor.</p></div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <aside class="panel alerts-panel">
+          <div class="section-heading compact"><div><p class="eyebrow">ATTENTION</p><h2>Alerts & notifications</h2></div><span class="alert-badge" id="alert-count">{{ alerts|length }}</span></div>
+          <p class="panel-hint">Readings at or above a configured threshold are recorded here.</p>
+          <div class="alert-list" id="alert-list">
+            {% for alert in alerts %}
+              <article class="alert-item"><span class="alert-symbol">!</span><div><strong>{{ alert.device.device_name }} · {{ alert.metric|title }}</strong><p>{{ alert.value }} reached a threshold of {{ alert.threshold }}</p><time>{{ alert.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</time></div></article>
+            {% else %}
+              <div class="empty-alerts" id="empty-alerts">No threshold alerts have been recorded.</div>
+            {% endfor %}
+          </div>
+        </aside>
+      </section>
+
+      <section class="panel actions-panel">
+        <div><p class="eyebrow">HARDWARE CONTROL</p><h2>ESP32 buzzer</h2><p class="panel-hint">Control is available only when an ESP32 URL is configured.</p></div>
+        <div class="actions-right"><button class="secondary-button" id="buzzer-on" type="button">Activate buzzer</button><button class="secondary-button" id="buzzer-off" type="button">Deactivate buzzer</button><span id="action-message" role="status"></span></div>
+      </section>
+    </main>
+    <footer class="site-footer">SenseTrack <span>·</span> Maintained by Ankit Tiwari <span>·</span> Telemetry reflects device submissions only</footer>
+  </body>
+</html>
